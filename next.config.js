@@ -5,6 +5,15 @@ const nextConfig = {
     domains: ['localhost'],
     unoptimized: false,
   },
+  async redirects() {
+    return [
+      {
+        source: '/admin',
+        destination: '/dashboard/admin-dashboard',
+        permanent: false,
+      },
+    ]
+  },
 }
 
 module.exports = nextConfig

@@ -48,6 +48,15 @@ const UserSchema: Schema = new Schema(
       enum: ['Basic', 'Standard', 'Premium', 'VIP'],
       default: 'Basic',
     },
+    role: {
+      type: String,
+      enum: ['user', 'admin', 'superadmin'],
+      default: 'user',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,

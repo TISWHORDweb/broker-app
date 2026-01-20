@@ -8,6 +8,7 @@ export interface UserPayload {
   email: string
   firstName: string
   lastName: string
+  role?: string
 }
 
 export function generateToken(payload: UserPayload): string {
@@ -29,4 +30,7 @@ export async function hashPassword(password: string): Promise<string> {
 export async function comparePassword(password: string, hashedPassword: string): Promise<boolean> {
   return bcrypt.compare(password, hashedPassword)
 }
+
+
+
 

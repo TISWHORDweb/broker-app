@@ -45,3 +45,8 @@ const NewsSchema: Schema = new Schema(
 
 export default mongoose.models.News || mongoose.model<INews>('News', NewsSchema)
 
+
+
+
+
+

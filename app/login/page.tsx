@@ -35,8 +35,13 @@ export default function Login() {
         return
       }
 
-      // Redirect to dashboard
-      router.push('/dashboard')
+      // Redirect based on user role
+      const userRole = data.user?.role || 'user'
+      if (userRole === 'superadmin' || userRole === 'admin') {
+        router.push('/dashboard/admin-dashboard')
+      } else {
+        router.push('/dashboard')
+      }
     } catch (err: any) {
       setError(err.message || 'An error occurred during login')
       setLoading(false)

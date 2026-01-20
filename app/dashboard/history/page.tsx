@@ -1,16 +1,50 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { FiArrowUpRight, FiArrowDownRight, FiFilter, FiDownload } from 'react-icons/fi'
 
+interface Transaction {
+  _id: string
+  type: 'deposit' | 'withdrawal'
+  amount: number
+  currency: string
+  status: 'pending' | 'approved' | 'rejected' | 'completed'
+  paymentMethod: string
+  accountLogin?: string
+  createdAt: string
+}
+
 export default function HistoryPage() {
-  const transactions = [
-    { id: 1, type: 'Deposit', amount: 5000.00, status: 'Completed', date: '2024-01-15', method: 'Bank Transfer' },
-    { id: 2, type: 'Trade', amount: -250.00, status: 'Completed', date: '2024-01-14', method: 'EUR/USD Buy' },
-    { id: 3, type: 'Trade', amount: 150.00, status: 'Completed', date: '2024-01-13', method: 'GBP/USD Sell' },
-    { id: 4, type: 'Withdrawal', amount: -1000.00, status: 'Pending', date: '2024-01-12', method: 'Bank Transfer' },
-    { id: 5, type: 'Trade', amount: -75.50, status: 'Completed', date: '2024-01-11', method: 'XAU/USD Buy' },
-    { id: 6, type: 'Deposit', amount: 2000.00, status: 'Completed', date: '2024-01-10', method: 'Credit Card' },
-  ]
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchTransactions()
+  }, [])
+
+  const fetchTransactions = async () => {
+    try {
+      const response = await fetch('/api/transactions', { cache: 'no-store' })
+      const data = await response.json()
+      if (response.ok) {
+        setTransactions(data.transactions || [])
+      } else {
+        console.error('Error fetching transactions:', data.message)
+      }
+    } catch (error) {
+      console.error('Error fetching transactions:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -44,42 +78,52 @@ export default function HistoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {transactions.map((transaction) => (
-                <tr key={transaction.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4 text-sm text-gray-900">{transaction.date}</td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                      transaction.type === 'Deposit' ? 'bg-green-100 text-green-800' :
-                      transaction.type === 'Withdrawal' ? 'bg-red-100 text-red-800' :
-                      'bg-blue-100 text-blue-800'
-                    }`}>
-                      {transaction.type === 'Trade' && (
-                        transaction.amount > 0 ? (
+              {transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-gray-500 text-sm">
+                    No transactions found
+                  </td>
+                </tr>
+              ) : (
+                transactions.map((transaction) => (
+                  <tr key={transaction._id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      {new Date(transaction.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                        transaction.type === 'deposit' ? 'bg-green-100 text-green-800' :
+                        'bg-red-100 text-red-800'
+                      }`}>
+                        {transaction.type === 'deposit' ? (
                           <FiArrowUpRight className="mr-1" size={12} />
                         ) : (
                           <FiArrowDownRight className="mr-1" size={12} />
-                        )
-                      )}
-                      {transaction.type}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{transaction.method}</td>
-                  <td className={`px-6 py-4 text-sm font-semibold ${
-                    transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'
-                  }`}>
-                    {transaction.amount >= 0 ? '+' : ''}${Math.abs(transaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                      transaction.status === 'Completed' ? 'bg-green-100 text-green-800' :
-                      transaction.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-red-100 text-red-800'
+                        )}
+                        {transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      {transaction.paymentMethod} {transaction.accountLogin ? `(${transaction.accountLogin})` : ''}
+                    </td>
+                    <td className={`px-6 py-4 text-sm font-semibold ${
+                      transaction.type === 'deposit' ? 'text-green-600' : 'text-red-600'
                     }`}>
-                      {transaction.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+                      {transaction.type === 'deposit' ? '+' : '-'}{transaction.currency} {Math.abs(transaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                        transaction.status === 'completed' ? 'bg-green-100 text-green-800' :
+                        transaction.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        transaction.status === 'approved' ? 'bg-blue-100 text-blue-800' :
+                        'bg-red-100 text-red-800'
+                      }`}>
+                        {transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1)}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -87,4 +131,7 @@ export default function HistoryPage() {
     </div>
   )
 }
+
+
+
 
